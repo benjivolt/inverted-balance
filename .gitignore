@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+venv/
+.DS_Store
+*.mov
+*.mp4
+code/models/

@@ -1,0 +1,218 @@
+{
+  "handstands": 9,
+  "planches": 2,
+  "clip_s": [
+    6.0,
+    12.6
+  ],
+  "hold_s": {
+    "mean": 6.3,
+    "min": 2.8,
+    "max": 11.3
+  },
+  "detection_pct_min": 100.0,
+  "com_tracked_pct_min": 100.0,
+  "shoulder_vis": 1.0,
+  "ankle_vis": 0.1,
+  "ideal_pose": {
+    "elbow_deg": 172.5,
+    "shoulder_deg": 157.9,
+    "body_lean_deg": 10.1
+  },
+  "elbow": {
+    "mean": 171.5,
+    "spread": 2.0
+  },
+  "shoulder": {
+    "mean": 157.7,
+    "spread": 1.7
+  },
+  "body_line_mean": 10.1,
+  "hqs": {
+    "mean": 71.1,
+    "sd": 28.4,
+    "best": "handstand_07",
+    "max": 92.9,
+    "worst": "handstand_05",
+    "min": 0.0
+  },
+  "sway_rms": {
+    "handstand_01": 0.011,
+    "handstand_02": 0.012,
+    "handstand_03": 0.023,
+    "handstand_05": 0.043,
+    "handstand_06": 0.021,
+    "handstand_07": 0.013,
+    "handstand_08": 0.014,
+    "handstand_09": 0.013,
+    "handstand_10": 0.032
+  },
+  "fatigue_ratio": {
+    "mean": 1.21,
+    "median": 0.9,
+    "above_1": 3,
+    "handstand_01": 0.55,
+    "handstand_02": 0.5,
+    "handstand_03": 0.74,
+    "handstand_05": 3.47,
+    "handstand_06": 0.76,
+    "handstand_07": 0.92,
+    "handstand_08": 1.26,
+    "handstand_09": 1.79,
+    "handstand_10": 0.9
+  },
+  "rank_match": {
+    "motion_vs_score": 0.03,
+    "shape_vs_score": 0.68,
+    "motion_vs_shape": 0.42
+  },
+  "other_weights": {
+    "sway": 0.9,
+    "shape": 0.92,
+    "fatigue": 0.95
+  },
+  "one_part_removed": {
+    "no sway": 0.83,
+    "no shape": 0.8,
+    "no fatigue": 0.78
+  },
+  "other_hold_rules": {
+    "15 degrees, 0 s cut": 0.92,
+    "15 degrees, 0.5 s cut": 0.98,
+    "15 degrees, 1 s cut": 0.95,
+    "20 degrees, 0 s cut": 0.53,
+    "20 degrees, 1 s cut": 0.93,
+    "25 degrees, 0 s cut": 0.52,
+    "25 degrees, 0.5 s cut": 0.93,
+    "25 degrees, 1 s cut": 0.97
+  },
+  "other_model": {
+    "rank_match": 0.7,
+    "hqs": {
+      "handstand_07": [
+        92.9,
+        94.3
+      ],
+      "handstand_01": [
+        89.2,
+        58.9
+      ],
+      "handstand_03": [
+        83.9,
+        73.7
+      ],
+      "handstand_02": [
+        81.4,
+        80.9
+      ],
+      "handstand_08": [
+        80.6,
+        82.4
+      ],
+      "handstand_09": [
+        78.7,
+        34.3
+      ],
+      "handstand_06": [
+        74.0,
+        69.6
+      ],
+      "handstand_10": [
+        58.8,
+        45.7
+      ],
+      "handstand_05": [
+        0.0,
+        11.4
+      ]
+    },
+    "elbow_gap": 6.8,
+    "shoulder_gap": 3.2,
+    "body_line_gap": 1.0,
+    "sway_rank": 0.63,
+    "fatigue_rank": 0.62
+  },
+  "angles_without_frame_shape_fix": {
+    "elbow_deg": 165.5,
+    "shoulder_deg": 141.4,
+    "body_lean_deg": 17.6
+  },
+  "sway_without_and_with_legs": {
+    "handstand_01": [
+      0.011,
+      0.016,
+      1.5
+    ],
+    "handstand_02": [
+      0.012,
+      0.014,
+      1.2
+    ],
+    "handstand_03": [
+      0.023,
+      0.052,
+      2.3
+    ],
+    "handstand_05": [
+      0.043,
+      0.081,
+      1.9
+    ],
+    "handstand_06": [
+      0.021,
+      0.026,
+      1.2
+    ],
+    "handstand_07": [
+      0.013,
+      0.091,
+      6.8
+    ],
+    "handstand_08": [
+      0.014,
+      0.117,
+      8.6
+    ],
+    "handstand_09": [
+      0.013,
+      0.137,
+      10.8
+    ],
+    "handstand_10": [
+      0.032,
+      0.038,
+      1.2
+    ]
+  },
+  "hold_length_vs_score": 0.08,
+  "planche": {
+    "tuckplanche_01": {
+      "sway_rms": [
+        0.007,
+        0.008
+      ],
+      "elbow": [
+        165.9,
+        166.3
+      ],
+      "shoulder": [
+        74.0,
+        82.5
+      ]
+    },
+    "tuckplanche_02": {
+      "sway_rms": [
+        0.019,
+        0.015
+      ],
+      "elbow": [
+        108.5,
+        117.4
+      ],
+      "shoulder": [
+        54.7,
+        64.8
+      ]
+    }
+  }
+}

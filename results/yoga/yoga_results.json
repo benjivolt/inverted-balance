@@ -1,0 +1,104 @@
+{
+  "clips": 41,
+  "clips_marked": 48,
+  "correct_clips": 20,
+  "not_tracked": [
+    "ArdhakatiChakrasana_right_a2",
+    "Sarvangasana_right_a3",
+    "Sarvangasana_wrong_a3",
+    "Vajrasana_right_a3",
+    "Vajrasana_wrong_a3",
+    "ViparitaKarani_right_a3",
+    "ViparitaKarani_wrong_a3"
+  ],
+  "poses": 6,
+  "steadiest_4s_outside_pose": 35,
+  "clips_any_tracking": 44,
+  "auc_any_tracking": 0.68,
+  "auc_cutoff_25_to_99_pct": [
+    0.75,
+    0.79
+  ],
+  "per_pose": [
+    {
+      "pose": "ArdhakatiChakrasana",
+      "correct": 65.1,
+      "incorrect": 51.2,
+      "auc": 0.67
+    },
+    {
+      "pose": "Parvatasana",
+      "correct": 68.0,
+      "incorrect": 46.1,
+      "auc": 0.88
+    },
+    {
+      "pose": "Sarvangasana",
+      "correct": 68.4,
+      "incorrect": 55.1,
+      "auc": 0.67
+    },
+    {
+      "pose": "Tadasana",
+      "correct": 55.8,
+      "incorrect": 47.1,
+      "auc": 0.75
+    },
+    {
+      "pose": "Vajrasana",
+      "correct": 92.3,
+      "incorrect": 52.5,
+      "auc": 1.0
+    },
+    {
+      "pose": "ViparitaKarani",
+      "correct": 66.4,
+      "incorrect": 37.0,
+      "auc": 0.89
+    }
+  ],
+  "mean_gap": 21.2,
+  "poses_correct_higher": 6,
+  "wilcoxon_p_by_pose": 0.031,
+  "auc": 0.77,
+  "auc_interval_by_clip": [
+    0.61,
+    0.9
+  ],
+  "auc_interval_by_pose": [
+    0.66,
+    0.89
+  ],
+  "auc_parts": {
+    "sway": 0.63,
+    "form": 0.72,
+    "fatigue": 0.66
+  },
+  "auc_motion_only": 0.52,
+  "auc_side_views": 0.67,
+  "side_clips": 23,
+  "auc_steadiest_4s": 0.59,
+  "auc_with_lying_pose": 0.72,
+  "best_weights": [
+    0.2,
+    0.45,
+    0.35
+  ],
+  "auc_all_weights": [
+    0.63,
+    0.79
+  ],
+  "motion_vs_form": -0.12,
+  "hold_s": [
+    3.0,
+    13.3,
+    26.0
+  ],
+  "detection_pct_mean": 99.1,
+  "com_tracked_pct": [
+    52.1,
+    97.3
+  ],
+  "median_elbow_sd": 2.4,
+  "median_shoulder_sd": 1.9
+}
