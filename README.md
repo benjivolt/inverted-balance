@@ -1,36 +1,34 @@
+<a href="paper/main.pdf"><img src="assets/cover.png" width="100%" alt="How steady is a handstand? Scored from 0 to 100 with one phone video. My best hold scored 93 and my worst scored 0."/></a>
+
 # Static Hold Study
 
-Can one phone video measure how good a handstand is?
+I train calisthenics, and I wanted a way to put a number on a handstand using only a phone. This study tracks the body in a video, scores the hold from 0 to 100, and tests if the score works on another person.
 
-This study scores static holds in calisthenics from 0 to 100. The score uses three things:
+**[Read the paper (PDF)](paper/main.pdf)** &nbsp;·&nbsp; [See the results](#results) &nbsp;·&nbsp; [Run the code](#run-it) &nbsp;·&nbsp; [Film your own](data/FILMING_GUIDE.md)
 
-| Part | What it measures |
-|---|---|
-| Sway | how much the upper body moves during the hold |
-| Form | how far the elbow, shoulder and body line are from the athlete's own steadiest shape |
-| Fatigue | how much the sway grows from the first 25% of the hold to the last 25% |
+## How the score works
 
-**[Read the paper (PDF)](paper/main.pdf)**
+The score combines three parts, and each one counts for a third.
 
-![Three frames from the clips with the tracked points](figures/fig_teaser.jpg)
+<img src="assets/parts.png" width="100%" alt="Three charts compare my best and worst hold. The worst hold sways farther, is more degrees away from my steadiest shape, and sways about 3.5 times more at the end than at the start."/>
 
-## Main results
+## Results
 
-**My handstands (9 clips, one athlete)**
+| 9 | 41 | 6 of 6 | 77% |
+|:---:|:---:|:---:|:---:|
+| of my handstands | yoga clips of another person | poses where correct holds score higher on average | of the time a correct hold beats an incorrect one |
 
-- Scores went from 0 to 92.9.
-- The ranking stayed about the same when I changed the weights (rank correlation 0.90 to 0.95). It changed more with a different tracking model (0.70).
-- Counting the legs only when they were visible made the sway of one handstand look 10.8 times larger than it was. The score only uses the upper body for this reason.
+<img src="assets/yoga.png" width="100%" alt="Scores of correct and incorrect yoga holds in six poses. The average of the correct holds is higher in every pose, but the single scores overlap in five of them."/>
 
-**Yoga videos of another person (41 clips labeled correct or incorrect)**
+- **The test on another person:** the AUC is 0.77, with a 95% interval from 0.61 to 0.90. An AUC of 0.5 is guessing and 1 is perfect.
+- **My handstands:** the ranking stayed about the same when I changed the weights (rank correlation 0.90 to 0.95). It changed more with a different tracking model (0.70).
+- **What I learned:** small steps matter a lot. Counting the legs only when they were visible made the sway of one handstand look 10.8 times larger than it was, so the score only uses the upper body.
 
-- Correct holds had a higher average score in all 6 poses.
-- A random correct hold beats a random incorrect hold 77% of the time (AUC 0.77, 95% interval 0.61 to 0.90).
-- Seven clips were left out because the body could not be tracked for more than half of the hold. If every clip with any tracking is used, the AUC drops to 0.68.
+### What it cannot do
 
-![Scores of correct and incorrect yoga holds](figures/fig_yoga.png)
-
-**What this means:** the score can show a pattern over many holds, but it is not good enough to judge one single hold. The study has one handstand athlete and one yoga athlete, and no coach rated the handstands.
+- It can show a pattern over many holds, but it is not good enough to judge one single hold.
+- The study has one handstand athlete and one yoga athlete, and no coach rated the handstands.
+- Seven yoga clips were left out because the body could not be tracked for more than half of the hold. If every clip with any tracking is used, the AUC drops to 0.68.
 
 ## Run it
 
@@ -80,7 +78,7 @@ The score compares holds inside one group. It cannot compare two different athle
 | `code/baselines.py` | the motion score used as a comparison |
 | `code/run_handstands.py`, `code/final_stats.py` | the handstand results |
 | `code/run_yoga.py`, `code/yoga_eval.py` | the test on another person |
-| `code/figures.py` | the figures |
+| `code/figures.py` | the figures in the paper |
 | `code/camera_check.py` | checks that the phone did not move (needs the videos) |
 | `data/yoga_pose_times.csv` | when each yoga pose starts and ends, marked by eye |
 | `results/landmarks/` | tracked points for the 11 clips |
