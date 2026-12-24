@@ -38,10 +38,6 @@ def label(name):
     return name.replace("handstand_", "HS").replace("tuckplanche_", "TP")
 
 
-def scores():
-    return pd.read_csv(os.path.join(RES, "scores_handstand.csv"))
-
-
 def match():
     """How closely arms and trunk move together, next to 500 stiff bodies per hold."""
     d = pd.read_csv(os.path.join(RES, "segments.csv")).sort_values("match")
@@ -57,19 +53,6 @@ def match():
     ax.grid(axis="y", visible=False)
     ax.legend(ncol=2, loc="upper center", fontsize=7.2, handletextpad=.3, columnspacing=1, bbox_to_anchor=(.45, 1.03))
     save(fig, "fig_match")
-
-
-def fatigue():
-    s = scores().sort_values("trial")
-    d = [clip(n)[1] for n in s.trial]
-    x = np.arange(len(d))
-    fig, ax = plt.subplots(figsize=(3.4, 2.1))
-    ax.bar(x - .2, [j["sway_rms_first"] for j in d], .37, color=BLUE, label="first 25%")
-    ax.bar(x + .2, [j["sway_rms_last"] for j in d], .37, color=ORANGE, label="last 25%")
-    ax.set_xticks(x); ax.set_xticklabels([label(n) for n in s.trial], fontsize=7, rotation=45)
-    ax.set_ylabel("Sway (torso lengths)"); ax.grid(axis="x", visible=False)
-    ax.set_ylim(0, ax.get_ylim()[1] * 1.18); ax.legend(ncol=2, loc="upper left", fontsize=8)
-    save(fig, "fig_fatigue")
 
 
 def yoga():
@@ -124,5 +107,5 @@ def flicker():
 
 if __name__ == "__main__":
     os.makedirs(FIG, exist_ok=True)
-    for f in (match, fatigue, flicker, yoga):
+    for f in (match, flicker, yoga):
         f()

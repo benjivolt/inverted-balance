@@ -18,11 +18,25 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES = os.path.join(ROOT, "results")
 
 
-def table_rows():
+def score_claims():
+    """The text about single handstands, checked against the score of every hold."""
     t = pd.read_csv(os.path.join(RES, "scores_handstand.csv"))
-    hold = pd.read_csv(os.path.join(RES, "tracking.csv")).set_index("clip").hold_s
-    return [f"{r.trial.replace('handstand_', 'HS')} & {hold[r.trial]:.1f} & {r.stability_raw:.3f} & "
-            f"{r.correctness_raw_deg:.1f} & {r.fatigue_raw:.2f} & {r.HQS_full_B3:.1f} \\\\" for r in t.itertuples()]
+    t.index = t.trial.str.replace("handstand_", "HS")
+    hold = pd.read_csv(os.path.join(RES, "tracking.csv")).set_index("clip").hold_s[t.trial].to_numpy()
+    raw, hqs = t[["stability_raw", "correctness_raw_deg", "fatigue_raw"]], t.HQS_full_B3
+    assert len(t) == 9 and (hqs.round(1) >= 74).sum() == 7
+    assert hqs.idxmax() == "HS07" and t.index[hold.argmin()] == "HS07" and raw.correctness_raw_deg.idxmin() == "HS07"
+    assert (raw.idxmax() == "HS05").all() and hqs.idxmin() == "HS05"
+    assert hqs.nsmallest(2).index[1] == "HS10" and raw.stability_raw.nlargest(2).index[1] == "HS10"
+    f = raw.fatigue_raw
+    assert sorted(f.index[f > 1]) == ["HS05", "HS08", "HS09"] and (f < 1).sum() == 6
+    best, late, last = raw.loc["HS07"], raw.loc["HS10"], raw.loc["HS05"]
+    return [
+        f"highest score, {hqs['HS07']:.1f}", f"smallest form error, {best.correctness_raw_deg:.1f} degrees, and a small sway of {best.stability_raw:.3f}",
+        f"second to last with {hqs['HS10']:.1f}", f"a lot of sway ({late.stability_raw:.3f})", f"HS05 was last with {hqs['HS05']:.0f}",
+        f"Its sway was {last.stability_raw:.3f}, its form error was {last.correctness_raw_deg:.1f} degrees, and its fatigue ratio was {last.fatigue_raw:.2f}",
+        f"HS08 had {f['HS08']:.2f} and HS09 had {f['HS09']:.2f}", f"at the end was {f['HS05']:.2f} times larger",
+    ]
 
 
 def segment_claims():
@@ -59,8 +73,7 @@ def claims(s, y):
         f"elbow angle was {s['elbow']['mean']} degrees", f"shoulder angle was {s['shoulder']['mean']} degrees",
         f"body line was {s['body_line_mean']} degrees",
         f"from {q['min']:.0f} to {q['max']}, with an average of {q['mean']}",
-        f"Only {['zero', 'one', 'two', 'three', 'four'][f['above_1']]} holds", f"middle value was {f['median']:.2f}",
-        f"with a ratio of {f['handstand_05']}",
+        f"Only {['zero', 'one', 'two', 'three', 'four'][f['above_1']]} holds", f"middle value of the fatigue ratio was {f['median']:.2f}",
         f"HQS ($\\rho = {m['motion_vs_score']:.2f}$)", f"closer ($\\rho = {m['shape_vs_score']:.2f}$)",
         
         f"from {min(w):.2f} to {max(w):.2f}",
@@ -70,7 +83,7 @@ def claims(s, y):
         f"changed by {o['elbow_gap']} degrees",
         f"sway of {p1['sway_rms'][0]:.3f} and {p2['sway_rms'][0]:.3f}",
         f"{gap(p1):.1f} and {gap(p2):.1f} degrees apart",
-        *table_rows(), *yoga_claims(y), *segment_claims(),
+        *score_claims(), *yoga_claims(y), *segment_claims(),
     ]
 
 
@@ -86,7 +99,7 @@ def yoga_claims(y):
         f"form had an AUC of {p['form']:.2f}, fatigue had {p['fatigue']:.2f}, and sway had {p['sway']:.2f}",
         f"had an AUC of {y['auc_motion_only']:.2f}", f"between {lo:.2f} and {hi:.2f}",
         f"dropped to {y['auc_steadiest_4s']:.2f}",
-        f"in {y['steadiest_4s_outside_pose']} of the {y['clips_marked']} yoga clips",
+        f"In {y['steadiest_4s_outside_pose']} of the {y['clips_marked']} yoga clips",
         f"only the {y['side_clips']} clips from the side, the AUC was {y['auc_side_views']:.2f}",
         f"For every tracking limit from 25% to 99%, the AUC is between {y['auc_cutoff_25_to_99_pct'][0]:.2f} and {y['auc_cutoff_25_to_99_pct'][1]:.2f}".replace("%", "\\%"),
         f"gives {y['clips_any_tracking']} clips, and the AUC drops to {y['auc_any_tracking']:.2f}",
