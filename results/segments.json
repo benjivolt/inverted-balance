@@ -1,0 +1,22 @@
+{
+  "match_min": -0.3206,
+  "match_max": 0.5467,
+  "stiff_match_min": 0.4596,
+  "stiff_match_max": 0.9604,
+  "below_stiff": 8.0,
+  "holds": 9.0,
+  "below_stiff_no_drift": 7.0,
+  "shoulder_deg_min": 1.1163,
+  "shoulder_deg_max": 2.1067,
+  "shoulder_agree_min": 0.8046,
+  "shoulder_agree_max": 0.9468,
+  "stayed": 5.0,
+  "followed": 2.0,
+  "unclear": 2.0,
+  "share_hands_median": 1.1069,
+  "share_hands_over_80": 8.0,
+  "stiff_slope_one_min": 0.6659,
+  "stiff_slope_one_max": 0.962,
+  "stiff_slope_min": 0.8094,
+  "stiff_slope_max": 1.0322
+}

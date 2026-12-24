@@ -13,6 +13,7 @@ import pandas as pd
 
 import metrics
 import score
+import segments
 import yoga_eval
 
 FAILS = []
@@ -43,6 +44,23 @@ def person(n=300, shake=0.0, seed=0, start=60, end=240):
         d[name + "_x"], d[name + "_y"] = p[:, 0] / W, p[:, 1] / H
         d[name + "_vis"] = 0.9 if key in pts else 0.1
     return pd.DataFrame(d)
+
+
+def two_link_body(follow, n=600):
+    """Arms that sway by about 1.5 degrees and a trunk that follows by the given share."""
+    arm = np.radians(1.5) * np.sin(np.arange(n) / 25)
+    trunk = np.radians(8) + follow * arm
+    wrist = np.zeros((n, 2))
+    shoulder = wrist + 1.1 * np.c_[np.sin(arm), np.cos(arm)]
+    hip = shoulder + np.c_[np.sin(trunk), np.cos(trunk)]
+    head = shoulder + .3 * np.c_[np.sin(trunk), -np.cos(trunk)]
+    return dict(wrist=wrist, elbow=(wrist + shoulder) / 2, shoulder=shoulder, hip=hip, head=head)
+
+
+def shaken(p, size, seed):
+    """The same body with a different tracking error at every point."""
+    r = np.random.RandomState(seed)
+    return {k: v + r.randn(*v.shape) * size for k, v in p.items()}
 
 
 def main():
@@ -82,6 +100,20 @@ def main():
     check(yoga_eval.auc([3, 4, 1, 2], [1, 1, 0, 0]) == 1, "AUC is 1 when every correct clip is higher")
     check(yoga_eval.auc([1, 1, 1, 1], [1, 1, 0, 0]) == .5, "AUC is 0.5 when all scores are the same")
     check(abs(sum(w for _, w in metrics.SEGMENTS) - .678) < 1e-9, "head, trunk and arms are 67.8% of body mass")
+    for follow in (1, 0, -.5):
+        b2 = two_link_body(follow)
+        s, (arm, trunk) = segments.shares(b2), segments.leans(b2)
+        check(abs(segments.slope_one(arm, trunk) - follow) < .01, f"a trunk that follows by {follow} gives a slope of {follow}")
+        check(abs(s["share_hands"] + s["share_shoulders"] - 1) < .03, "   and the two shares add up to 1")
+    body = two_link_body(1)
+    a, b = shaken(body, .01, 1), shaken(body, .01, 2)
+    check(segments.slope_one(*segments.leans(a)) < .8, "with tracking error, one model makes a stiff body look loose")
+    check(abs(segments.slope_two(*segments.leans(a), *segments.leans(b)) - 1) < .1, "two models together still give a slope of 1")
+    def called_loose(follow, seed):
+        a, b = shaken(two_link_body(follow), .01, seed), shaken(two_link_body(follow), .01, seed + 500)
+        return segments.match(*segments.leans(a), *segments.leans(b)) < segments.stiff_body(a, b, 500)[:, 0].min()
+    check(np.mean([called_loose(1, s) for s in range(60)]) <= .05, "a stiff body is almost never called loose")
+    check(np.mean([called_loose(0, s) for s in range(20)]) == 1, "a body that bends at the shoulders is always called loose")
     print("\nall checks passed" if not FAILS else f"\n{len(FAILS)} failed")
     sys.exit(bool(FAILS))
 

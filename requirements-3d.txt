@@ -1,0 +1,5 @@
+# only for the 3D figures (code/figures3d.py and code/page_images.py)
+-r requirements.txt
+pyvista==0.46.5
+vtk==9.5.2
+pillow==11.3.0

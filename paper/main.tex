@@ -1,4 +1,4 @@
-% Static hold quality from one phone camera
+% Inverted Balance: splitting handstand sway between the hands and the shoulders
 % Benjamin Gershenovich, Boston University
 % Compile with pdfLaTeX and BibTeX. On Overleaf, press Recompile.
 \documentclass[conference]{IEEEtran}
@@ -22,167 +22,172 @@
 \def\IEEEkeywords{\normalfont\@IEEEabskeysecsize\bfseries\textit{\IEEEkeywordsname}:\ \@IEEEgobbleleadPARNLSP}
 \makeatother
 
+% Put the main picture under the title.
+\makeatletter
+\let\oldmaketitle\@maketitle
+\renewcommand{\@maketitle}{\oldmaketitle
+  \begin{center}\vspace{0.2em}
+  \includegraphics[width=0.94\textwidth]{fig_spacetime}\par\vspace{0.3em}
+  \parbox{\textwidth}{\footnotesize Fig.~1.\enspace My longest handstand (HS06), spread out in time. The seven pictures are real frames from the video. The lines between them are the tracked points during the whole hold: the hand, the shoulder, the hip, and the center of mass of the upper body.}
+  \end{center}\vspace{0.6em}}
+\makeatother
+
 \begin{document}
 
-\title{Measuring Static Hold Quality in Calisthenics\\with One Phone Camera: Sway, Form, and Fatigue}
+\title{Inverted Balance: Splitting Handstand Sway\\Between the Hands and the Shoulders\\with One Phone Camera}
 
 \author{\IEEEauthorblockN{Benjamin Gershenovich}
 \IEEEauthorblockA{Boston University}}
 
 \maketitle
+\setcounter{figure}{1}
 
 \begin{abstract}
-Athletes usually judge a static hold, like a handstand, by eye. The purpose of this study was to test if one phone video is enough to measure the quality of a hold. I used MediaPipe to track the body and measured three things: how much the body sways, how close it stays to the athlete's own steadiest shape, and how much the sway grows from the start of the hold to the end. These are combined into a score from 0 to 100. On nine of my own handstands, the scores went from 0 to 92.9. The ranking stayed close to the same when I changed the weights ($\rho \geq 0.90$), but it changed more with a different tracking model ($\rho = 0.70$). I also tested the method on 41 yoga clips of another person, labeled as correct or incorrect. Correct holds had a higher average score in all 6 poses, with an AUC of 0.77 (95\% interval from 0.61 to 0.90). This is better than guessing, but it is not good enough to judge one single hold. I also found that small steps in the measurement matter a lot. For example, counting the legs only when they were visible made the sway in one handstand look 10.8 times larger than it was.
+When people learn a handstand, they are often told to stay stiff like a board and balance with their hands. I wanted to see if the body really moves like that. I filmed my handstands from the side with one phone, tracked my body with MediaPipe, and split the sway into two places: the hands, where the whole body leans, and the shoulders, where the angle between the arms and the trunk opens and closes. If the body were stiff, the trunk would lean every time the arms lean. To be fair to that idea, I compared every hold with 500 made up stiff bodies that have the same lean and the same tracking error as my videos. In every handstand except one, the arms and the trunk moved together less than in all 500 of them. In the last one, my arms moved too little to tell. Most of the sway still came from the lean at the hands, but the shoulders kept moving by 1.1 to 2.1 degrees, and in most holds the trunk did not go along with the arms. I also combined sway, form, and fatigue into a score from 0 to 100. On 41 yoga clips of another person, correct holds scored higher on average in all 6 poses, with an AUC of 0.77 (95\% interval from 0.61 to 0.90).
 \end{abstract}
 
 \begin{IEEEkeywords}
-pose estimation, calisthenics, handstand, static hold, sway, fatigue, MediaPipe
+handstand, balance, calisthenics, sway, pose estimation, center of mass, MediaPipe
 \end{IEEEkeywords}
 
 \section{Introduction}
+Calisthenics is strength training with your own bodyweight. Many of its skills are static, such as the handstand, the front lever, and the planche. In a push up you move and count repetitions. In a static skill you get into a shape and try not to move at all.
+
+Of course, nobody is perfectly still in a handstand. The body always sways a little, and the athlete keeps correcting it. A common cue is to stay stiff like a board and to do the balancing with the hands. This makes sense, because the hands are the only part that touches the floor. However, there is another joint that could help. The shoulders sit right between the arms and the rest of the body. If they open and close a little, the arms can lean one way while the trunk stays where it is.
+
+Fig.~\ref{fig:bodies} shows these two ideas. On the left, the body is one piece and the trunk follows the arms. On the right, the shoulders move and the trunk is held in place. From the outside they look almost the same, because the real movements are only a degree or two. I train handstands and I could not tell which one I was doing, so I measured it. Fig.~1 shows what a tracked hold looks like.
+
 \begin{figure}[!t]\centering
-\includegraphics[width=0.85\columnwidth]{fig_teaser}
-\caption{Three frames from my clips with the tracked points drawn on top. Left: the handstand with the highest score. Middle: the handstand with the lowest score. Right: a tuck planche, which was measured but not scored.}
-\label{fig:teaser}
+\includegraphics[width=0.82\columnwidth]{fig_bodies}
+\caption{Two ways to balance with the same lean of the arms. Left: a stiff body. Right: the shoulders open and close. This is a drawing, and the lean is much larger than in a real hold.}
+\label{fig:bodies}
 \end{figure}
 
-Calisthenics is strength training with your own bodyweight. It includes many static skills such as the handstand, the front lever, and the planche. In most exercises, like push ups, you move and count repetitions. In a static skill you do the opposite. You get into a shape and try not to move while your muscles get tired.
-
-Athletes and coaches usually judge these holds by eye. They look at how steady the hold is, how the body is lined up, and how long the shape lasts. This is hard to track over time, because a hold is often just called ``clean'' or ``shaky'', and two people can disagree. I train calisthenics myself, and I wanted a way to put a number on a hold using only a phone.
-
-The purpose of this study was to test if one phone video is enough to measure the quality of a static hold. I looked at three things:
+This paper has three parts that I have not seen together in earlier work:
 \begin{enumerate}
-\item \textbf{Sway:} how much the body moves during the hold.
-\item \textbf{Form:} how close the body stays to the athlete's own best shape.
-\item \textbf{Fatigue:} how much the sway grows from the start of the hold to the end.
+\item A way to split the sway of a handstand between the hands and the shoulders with only one phone video.
+\item A fair test against a stiff body. A small tracking error at the shoulder can make a stiff body look loose, so the error has to be part of the test.
+\item A score from 0 to 100 for the quality of a hold, which I also tested on another person.
 \end{enumerate}
-These three parts are combined into one Hold Quality Score (HQS) from 0 to 100. Fig.~\ref{fig:teaser} shows three frames from my clips.
-
-I first used the score on nine of my own handstands. Then I tested it on a public set of yoga videos of a different person, where every video is already labeled as correct or incorrect. I also checked how much the score changes when I change my own choices, such as the weights, the way the hold is found, and the tracking model.
 
 \section{Related Work}
-\subsection{Tracking exercise with a camera}
-Most systems that track exercise with a camera are made for movements. Pose Trainer checks the form of four common exercises by using the angles of the body~\cite{chen2020posetrainer}. Other systems recognize physiotherapy exercises~\cite{raza2023logrf} or count repetitions and correct the form~\cite{jayasankar2025smartgym}. There is also work that finds mistakes in lifts such as the squat and the overhead press~\cite{gallardo2024gymetricpose}.
+\subsection{How people balance in a handstand}
+Kerwin and Trewartha studied how gymnasts keep a handstand from falling forward or backward, and they looked at the wrists, the shoulders, and the hips~\cite{kerwin2001strategies}. Yeadon and Trewartha built a model of a hand balance that is controlled mostly from the wrists~\cite{yeadon2003control}. Blenkinsop et al. found that a wrist strategy was used more than 75\% of the time~\cite{blenkinsop2017balance}. In that strategy the joints above the wrist work to keep the body in one fixed shape, like the board in the cue. A recent review came to a similar view, where the wrists come first and the elbows, shoulders, and hips help when the wrists are not enough~\cite{mcdonald2025biomechanical}.
 
-Static poses have been studied less, but they have been studied. The closest work I found is by Jaiswal et al.~\cite{jaiswal2025isometric}. They collected more than 3,600 clips of six static exercises and trained models to tell correct holds from incorrect ones. My study is much smaller and asks a different question. Instead of sorting a hold as correct or incorrect, I wanted a score that shows how steady the hold was, how good the shape was, and if it got worse over time. There are also yoga datasets with correct and incorrect labels~\cite{suryawanshi2023yoga}, and I use one of them as a test.
+Other results give the shoulders a bigger role. In a group of ten young gymnasts, the shoulder was the joint that moved the most during a handstand~\cite{pryhoda2022task}. Another group found that experts and less skilled gymnasts coordinate their joints in different ways~\cite{gautier2009dynamics}.
 
-\subsection{Measuring balance with a camera}
-Balance is usually measured with a force plate, by looking at how much the body sways while a person stands still~\cite{prieto1996measures}. One study showed that a single camera can also measure sway in quiet standing, with small targets placed on the body~\cite{amelard2020monocular}. Others used one phone video to study how patients walk~\cite{hu2024effective}, or tracked body points to check posture~\cite{tay2022markerless}.
+Most of this work needs a lab. For example, Blenkinsop et al. used nine motion capture cameras, 53 markers on the body, and two force plates. I did not find an earlier paper that splits the sway of a handstand by joint from a single phone video.
 
-These methods have errors. One study found angle errors within 10 degrees for several joints in squats and jumps~\cite{mercadal2024exercise}. Another study compared 11 tracking models with a motion capture lab and found larger average errors, from about 9 to 22 degrees for the knee and 22 to 29 degrees for the elbow~\cite{rode2025assessment}. This means that angles from a phone should be treated as estimates.
+\subsection{Measuring the body with a camera}
+Most systems that track exercise with a camera are made for movements. They check the form of common exercises~\cite{chen2020posetrainer}, recognize physiotherapy exercises~\cite{raza2023logrf}, count repetitions~\cite{jayasankar2025smartgym}, or find mistakes in lifts~\cite{gallardo2024gymetricpose}. Static holds get less attention. The closest work I found is by Jaiswal et al., who collected more than 3,600 clips of six static exercises and trained models to tell correct holds from incorrect ones~\cite{jaiswal2025isometric}.
 
-Fatigue also changes balance. A review of 41 studies found that people sway more after tiring exercise~\cite{penedo2026exercise}, and the same was seen in trained gymnasts~\cite{silva2022effects}. However, the effect is not the same for everyone. In one study, sway went down after fatigue in women and stayed about the same in men~\cite{kozinc2021effect}. In these studies people stood on their feet. I look at handstands.
+Sway is usually measured with a force plate while a person stands~\cite{prieto1996measures}, but a single camera can also do it when small targets are placed on the body~\cite{amelard2020monocular}. Phones have been used to study how patients walk~\cite{hu2024effective} and to check posture~\cite{tay2022markerless}. These methods have errors. One paper found angle errors within 10 degrees for several joints in squats and jumps~\cite{mercadal2024exercise}. Another compared 11 tracking models with a lab and found average errors from about 9 to 22 degrees for the knee and 22 to 29 degrees for the elbow~\cite{rode2025assessment}. A handstand sways by one or two degrees. Therefore, I cannot just trust the angles, and most of the method below is about dealing with that error.
 
 \section{Method}
-The method has five steps, shown in Fig.~\ref{fig:pipeline}.
+\subsection{Finding the body}
+Every frame goes through MediaPipe~\cite{lugaresi2019mediapipe} with the BlazePose model~\cite{bazarevsky2020blazepose}, which returns 33 points on the body. I ran every video twice, once with the ``heavy'' version of the model and once with the smaller ``full'' version. The second run is needed later to check for tracking error. If the visibility of a point is below 0.3, I treat it as missing, and gaps of up to five frames are filled with a straight line.
 
-\begin{figure}[!t]\centering
-\includegraphics[width=0.6\columnwidth]{fig_pipeline}
-\caption{The five steps from a phone video to a score.}
-\label{fig:pipeline}
-\end{figure}
+MediaPipe gives $x$ as a share of the width of the frame and $y$ as a share of the height. My videos are taller than they are wide, so the same number means a different distance in each direction. Therefore, $x$ has to be multiplied by the width divided by the height first. Without this step, my average shoulder angle came out as 141.4 degrees instead of 157.7.
 
-\subsection{Step 1: Find the body}
-Each frame of the video goes through MediaPipe~\cite{lugaresi2019mediapipe} with the BlazePose model~\cite{bazarevsky2020blazepose}, in its most accurate version (called ``heavy''). It returns 33 points on the body, such as the shoulders, elbows, and hips. It also gives every point a visibility from 0 to 1. If the visibility of a point is below 0.3, I treat the point as missing. Gaps of up to five frames are filled with a straight line.
+A clip also shows the kick up and the way down. The hold is the longest stretch where the hips are above the shoulders and the trunk is within 20 degrees of vertical. The first and last half second are cut off. All distances are divided by the length of the torso, so it does not matter how far away the phone is.
 
-MediaPipe gives $x$ as a share of the width of the frame and $y$ as a share of the height. My videos are taller than they are wide, so the same number means a different distance in each direction. Therefore, $x$ is multiplied by the width divided by the height before anything is measured. This step is easy to miss, and it matters a lot. Without it, my average shoulder angle came out as 141.4 degrees instead of 157.7.
-
-\subsection{Step 2: Measure the shape}
-A joint angle needs three points. For the shoulder, these are the hip ($A$), the shoulder ($B$), and the elbow ($C$), as shown in Fig.~\ref{fig:angle}. The angle at $B$ is
-\begin{equation}
-\theta = \arccos\left(\frac{(A-B)\cdot(C-B)}{\lVert A-B\rVert\,\lVert C-B\rVert}\right).
-\end{equation}
-I use three angles. The first two are the elbow and the shoulder, measured on the side of the body that the camera sees better. The third is the body line, which is the angle between vertical and a line from the middle of the shoulders to the middle of the hips. A body line of 0 degrees means that the hips are right above the shoulders. The knees and feet are not used, because they often left the top of the frame.
-
-\begin{figure}[!t]\centering
-\includegraphics[width=0.5\columnwidth]{fig_angle_def}
-\caption{A joint angle is the angle at the middle point. This example is the shoulder.}
-\label{fig:angle}
-\end{figure}
-
-\subsection{Step 3: Measure the sway}
-To measure sway, I track the center of mass of the upper body, which means the head, the trunk, and the arms. It is a weighted average of the body parts:
+\subsection{Measuring the sway}
+I track the center of mass of the upper body, which means the head, the trunk, and the arms:
 \begin{equation}
 \mathbf{r} = \frac{\sum_i m_i\,\mathbf{r}_i}{\sum_i m_i}.
 \end{equation}
-Here $\mathbf{r}_i$ is the position of body part $i$ and $m_i$ is its share of the body mass. The shares come from Winter~\cite{winter2009biomechanics}: 8.1\% for the head and neck, 49.7\% for the trunk, 5.6\% for both upper arms, 3.2\% for both forearms, and 1.2\% for both hands. I use the middle of each body part as its position. A heavier part, like the trunk, moves the average more than a light part, like a hand.
+Here $\mathbf{r}_i$ is the middle of body part $i$ and $m_i$ is its share of the body mass, from Winter~\cite{winter2009biomechanics}: 8.1\% for the head and neck, 49.7\% for the trunk, 5.6\% for both upper arms, 3.2\% for both forearms, and 1.2\% for both hands. The sway is the root mean square (RMS) distance from the average position, which is a standard measure~\cite{prieto1996measures}. A sway of 0.02 means that the center of mass was usually about 2\% of a torso length away from its middle.
 
-The legs are left out on purpose. At first I counted every body part that was visible in a frame. The problem is that my knees and feet kept going in and out of the frame. Every time a leg disappeared, the center of mass jumped, even though I did not move. Fig.~\ref{fig:flicker} shows one example. In that hold, the sway came out 10.8 times larger than with the upper body alone. Using the same body parts in every frame fixes this.
+The legs are left out on purpose. At first I counted every body part that was visible, but my knees and feet kept going in and out of the frame. Every time a leg disappeared, the center of mass jumped, even though I did not move (Fig.~\ref{fig:flicker}). In that hold the sway came out 10.8 times larger than with the upper body alone.
 
 \begin{figure}[!t]\centering
-\includegraphics[width=0.76\columnwidth]{fig_flicker}
+\includegraphics[width=0.84\columnwidth]{fig_flicker}
 \caption{Why the legs are left out. When a leg counts only while it is visible (orange), the center of mass jumps in HS09. With the same body parts in every frame (blue), it stays almost flat.}
 \label{fig:flicker}
 \end{figure}
 
-The sway is how far the center of mass is from its own average position during the hold. I use the root mean square (RMS) distance, which is a standard measure of sway~\cite{prieto1996measures}. It is divided by the length of the torso, so it does not matter how close the camera is. For example, a sway of 0.02 means that the center of mass was usually about 2\% of a torso length away from its average position.
+\subsection{Splitting the sway}
+From the side, I treat the body as two links. The first link is the arms, from the wrist to the shoulder. The second link is the trunk, from the shoulder to the hip. Let $\alpha$ be the lean of the arms and $\beta$ be the lean of the trunk, both measured from vertical and with their averages taken out. When the hands tip the whole body, both angles change by the same amount. When only the shoulders move, $\beta$ changes and $\alpha$ does not. I look at three numbers.
 
-\subsection{Step 4: Find the hold and compare the start and end}
-A clip can also show the kick up and the way down. The hold is the longest stretch where the hips are above the shoulders and the body line is within 20 degrees of vertical. The first and last half second are cut off, because they can still have some of the kick up and the way down in them.
+The \textbf{match} is the correlation between $\alpha$ and $\beta$. A stiff body gives a match close to 1.
 
-Then, I compare the first 25\% of the hold with the last 25\%. The fatigue ratio is
+The \textbf{slope} is how many degrees the trunk leans when the arms lean by one degree. It is 1 for a stiff body and 0 when the trunk stays where it is.
+
+The \textbf{share} is how much of the sideways sway comes from each place. For small angles, the sideways movement of the center of mass is close to
 \begin{equation}
-R = \frac{\mathrm{RMS}_{\text{last}}}{\mathrm{RMS}_{\text{first}}},
+x \approx h_1\,\alpha + h_2\,(\beta-\alpha),
 \end{equation}
-where both parts are measured from the average position of the whole hold. A ratio above 1 means that the athlete swayed more at the end than at the start.
+where $h_1$ is the height of the center of mass above the hands and $h_2$ is the part of that height that comes from above the shoulders. The first term is the lean at the hands and the second term is the change at the shoulders. The head has its own small term in the code. The share of a term is its covariance with $x$ divided by the variance of $x$, so the shares add up to about 1. A share can be above 1 if the other joint is working against it.
 
-\subsection{Step 5: Score the hold}
-To score the form, I need a shape to compare with. I did not use a textbook handstand, because every body is different. Instead, I take the 5\% of frames in each hold where the center of mass moves the slowest. The average angles of these frames, over all holds, are the ideal pose $P$. Then the form error of a hold is
+\subsection{Dealing with tracking error}
+This was the hardest part. Both links use the same shoulder point. If the model puts the shoulder one centimeter too far to the left, the arms seem to lean one way and the trunk seems to lean the other way. As a result, tracking error alone can make a stiff body look like it is bending at the shoulders. I handled this in two ways.
+
+First, the arms and the trunk come from different models. I use $\alpha$ from the heavy model with $\beta$ from the full model, and then the other way around, and take the average. An error that only one model makes is then not in both numbers. The slope is
 \begin{equation}
-D = \frac{1}{T}\sum_{t=1}^{T}\sqrt{\frac{1}{3}\sum_{j=1}^{3}\left(\theta_{t,j}-P_j\right)^2},
+b = \frac{\overline{\alpha_1\beta_2}+\overline{\alpha_2\beta_1}}{2\,\overline{\alpha_1\alpha_2}},
 \end{equation}
-where $T$ is the number of frames and $\theta_{t,j}$ is angle $j$ in frame $t$. In simple terms, $D$ is how many degrees the body usually is from its own steadiest shape.
+where 1 and 2 are the two models and the line means the average over the hold. In my tests on made up stiff bodies with random error, one model alone gave a slope below 0.8, while two models together gave a slope close to 1.
 
-Now every hold has three numbers: sway, form error, and fatigue ratio. For all three, lower is better. They have different units, so each one is changed to a scale from 0 to 1:
-\begin{equation}
-\hat{x} = 1 - \frac{x - x_{\min}}{x_{\max} - x_{\min}}.
-\end{equation}
-The best hold in the group gets 1 and the worst hold gets 0. This gives a sway score $\hat{S}$, a form score $\hat{C}$, and a fatigue score $\hat{F}$. The final score is
-\begin{equation}
-\mathrm{HQS} = 100\left(w_S\hat{S} + w_C\hat{C} + w_F\hat{F}\right),
-\end{equation}
-where the weights add up to 1. I use equal weights of $1/3$, because I had no reason to say that one part matters more. This means that the score compares a hold with the other holds in the same group. A score of 0 does not mean that the hold was bad. It means that it was the worst of the group in all three parts.
+Second, I built stiff bodies to compare with. For every hold, I take the average pose of that hold and turn it around the hand as one solid piece, by the lean that both models agree on. Then I add the real difference between the two models back in as error, moved to a random time. This gives a body that cannot bend, but that was ``filmed'' with the same amount of error as mine. I made 500 of these for every hold. I only say that a hold was not stiff if its match is lower than all 500.
 
-\subsection{Two simpler scores to compare with}
-I compared the HQS with two simpler scores. The first one only looks at motion. It is the average change in the pixels from one frame to the next during the hold, and it does not know where the body is. The second one only looks at form, and it is the form score $\hat{C}$ alone. If one of them gave the same ranking as the HQS, the full score would not be needed.
+The 95\% intervals come from picking one second blocks of the hold again at random 2,000 times. I also repeat everything after taking out a slow, steady lean, because a slow drift can look like a relationship between two angles.
 
-\section{Experiments}
-\subsection{My handstands}
-I am the only athlete in this part. I recorded three videos with a phone from the side, all within ten minutes, at 1080 by 1920 pixels and about 60 frames per second. I cut them into clips, with one hold in each clip. This gave nine handstands and two tuck planches. The handstand clips are 6.0 to 12.6 seconds long. The phone did not move during the holds. The background shifted by at most 0.0004 torso lengths, while the smallest sway was 0.011. I had saved ten handstand clips, but HS04 turned out to be the same recording as HS03 with a different ending. Therefore, HS04 was removed.
+\subsection{Scoring a hold}
+Coaches do not only care about where the sway comes from. They want to know if a hold was good. For this I use three numbers where lower is better:
+\begin{itemize}
+\item \textbf{Sway:} the RMS distance from above.
+\item \textbf{Form:} how many degrees the elbow, the shoulder, and the body line are away from the athlete's own steadiest shape. This shape is the average of the 5\% of frames in each hold where the center of mass moves the slowest. I did not use a textbook handstand, because every body is different.
+\item \textbf{Fatigue:} the sway in the last 25\% of the hold divided by the sway in the first 25\%.
+\end{itemize}
+Each number is changed to a scale from 0 to 1, where the best hold in the group gets 1 and the worst hold gets 0. The Hold Quality Score (HQS) is 100 times the average of the three. This means that the score compares a hold with the other holds in its group. A score of 0 does not mean that the hold was terrible. It means that it was the worst of the group in all three parts.
 
-With only two tuck planches, one of them would always get 0 and the other 1 in each part. For this reason they are measured but not scored. For them, I use the steadiest 2 seconds.
+I compare the HQS with two simpler scores. One only looks at how much the pixels change from frame to frame, and it does not know where the body is. The other one is the form score alone.
+
+\section{Videos}
+\subsection{Handstands}
+I filmed myself from the side with a phone in one evening, at 1080 by 1920 pixels and about 60 frames per second. This gave nine handstands after I removed one clip (HS04) that was a copy of another one, and two tuck planches. The phone did not move during the holds. The background shifted by at most 0.0004 torso lengths, while the smallest sway was 0.011. With only two tuck planches one would always get 0 and the other 1, so they are measured but not scored.
 
 \subsection{Yoga videos of another person}
-The second test uses the public ``Yoga for All'' videos~\cite{kanorewala2023data,suryawanshi2023yoga}. One person does each pose correctly in four clips and incorrectly in four clips, filmed from different sides. The labels were made by the authors of the dataset and not by me.
+To test the score on someone else, I used the public ``Yoga for All'' videos~\cite{kanorewala2023data,suryawanshi2023yoga}. One person does each pose correctly in four clips and incorrectly in four clips. The labels were made by the authors of the dataset and not by me. Out of the ten poses, two are movements (Kati Chakrasana and Marjariasana), and in two others the person lies on the floor (Anantasana and Bhujangasana), which my method is not made for. This leaves six poses and 48 clips.
 
-The dataset has ten poses. Two of them are movements and not holds (Kati Chakrasana and Marjariasana). In two others the person lies on the floor (Anantasana and Bhujangasana), and my method is made for a body that is upright or upside down. This leaves six poses and 48 clips.
+My hold finder looks for a body that is upside down, so for the yoga videos the start and end of each pose were marked by eye. This was done before any score was calculated, but the labels were visible. A clip was only used if the center of mass could be tracked for more than half of the hold. Seven clips did not pass, and six of them were filmed from behind, where the body hides the arms. This left 41 clips, with 20 correct and 21 incorrect. The limit was set after seeing how well each clip was tracked, but before any score was calculated.
 
-The videos also show the person getting ready, and in many of them the person stands or sits still before the pose starts. My hold finder only works for handstands, because it looks for a body that is upside down, and most of these poses are not. For this reason, the start and end of each pose were marked by eye. This was done before any score was calculated, but the labels were visible. After that, the steps are the same as for the handstands. Each pose is scored as its own group.
+To compare two rankings I use the Spearman correlation $\rho$, which is 1 when they are the same. For the yoga clips I use the AUC. This is the chance that a random correct clip scores higher than a random incorrect clip, so 0.5 is guessing and 1 is perfect.
 
-A clip was only used if the center of mass could be tracked for more than half of the hold. Seven clips did not pass, and six of them were filmed from behind, where the body hides the arms. This left 41 clips, with 20 correct and 21 incorrect. This limit was set after seeing how well each clip was tracked, but before any score was calculated. The results below also show what happens with other limits.
+\section{Results: Hands and Shoulders}
+\subsection{The body is not one stiff piece}
+Fig.~\ref{fig:match} shows the match between the arms and the trunk in every handstand. The values went from $-0.32$ to 0.55, while a typical stiff body with the same error would give 0.46 to 0.96. In every hold except HS01, the match was lower than all 500 stiff bodies. This displays that my shoulders were really moving, and that it was not just a mistake of the tracking.
 
-\subsection{How the results are checked}
-To compare two rankings I use the Spearman correlation $\rho$. It is 1 when two rankings are the same and close to 0 when they have nothing to do with each other. For the yoga videos I use the AUC. This is the chance that a random correct clip gets a higher score than a random incorrect clip. An AUC of 0.5 is the same as guessing, and an AUC of 1 is perfect.
-
-\section{Results: Handstands}
-\subsection{Tracking}
-MediaPipe found a body in every frame of all 11 clips. The shoulders were very easy to see, with an average visibility of 1.00 during the holds. On the other hand, the ankles only had 0.10, because my feet were above the top of the frame. The holds lasted from 2.8 to 11.3 seconds, with an average of 6.3 seconds.
-
-The angles were steady inside each hold, as Fig.~\ref{fig:angles} shows. The average spread (standard deviation) inside a hold was 2.0 degrees for the elbow and 1.7 degrees for the shoulder. Across the nine holds, the average elbow angle was 171.5 degrees, the average shoulder angle was 157.7 degrees, and the average body line was 10.1 degrees from vertical. A fully open shoulder would be 180 degrees. This means that my arms were almost straight, but my shoulders were not fully open and my body leaned a little.
+HS01 is the exception. My arms only leaned by about half a degree in that hold, and the two models did not agree well on when. The stiff bodies then give almost any answer, so the test cannot say anything. HS03 and HS05 are weaker cases, because their intervals reach into the range of the stiff bodies.
 
 \begin{figure}[!t]\centering
-\includegraphics[width=0.8\columnwidth]{fig_angle_timeline}
-\caption{The three angles during my longest hold (HS06). The gray areas are the first and last 25\% of the hold.}
-\label{fig:angles}
+\includegraphics[width=0.88\columnwidth]{fig_match}
+\caption{How closely the trunk moved with the arms. A stiff body would be inside the gray bar. In every handstand except HS01, the measured value is lower than the whole bar.}
+\label{fig:match}
 \end{figure}
 
-\subsection{Scores}
-Table~\ref{tab:hqs} shows all nine handstands. The scores went from 0 to 92.9, with an average of 71.1. HS07 had the highest score. It had the smallest form error and very little sway. HS05 had the lowest score, because it was the worst hold in all three parts. Fig.~\ref{fig:sway} shows the difference in sway between these two holds.
+The shoulder angle changed by 1.1 to 2.1 degrees (standard deviation) during the holds. Both models saw the same changes, with a correlation from 0.80 to 0.95 between them. When I took out the slow drift, 7 of the 8 holds were still below all of their stiff bodies. HS10 was the one that was not, because most of the lean in that hold was a slow drift.
 
-Most holds were between 74 and 93, and HS05 was far below them. Since the scale depends on the best and worst holds, one very bad hold pushes the other scores up and closer together. The score also does not reward long holds. HS07 had the highest score, but it was also the shortest hold.
+\subsection{What the trunk does instead}
+A low match only says that the body was not stiff. The slope says what the trunk did. In five of the holds (HS02, HS06, HS07, HS08, and HS09), the slope was between $-1.17$ and 0.29, and it was clearly below 1. In simple terms, the arms leaned and the trunk stayed close to where it was, or even leaned back the other way. In HS03 and HS05 the slope was 0.90 and 0.82. Here the trunk went along with the arms on average, but it also moved a lot on its own. The other two holds are unclear, because the slope changed too much when I took out the drift.
+
+Fig.~\ref{fig:lean} shows one hold of each kind. For a stiff body, the shadow on the floor would lie along the orange line. In HS06 the shadow crosses the line instead. In the first seven seconds the arms went from one side to the other by more than 4 degrees, while the trunk moved only about one degree, and in the opposite direction.
+
+\begin{figure*}[!t]\centering
+\includegraphics[width=0.8\textwidth]{fig_lean_paths}
+\caption{The lean of the arms and the trunk over time, with time going up. The gray line on the floor is the shadow of the path. A stiff body would stay on the orange line.}
+\label{fig:lean}
+\end{figure*}
+
+\subsection{Most of the sway still starts at the hands}
+This does not mean that the hands are not important. The lean at the hands made up more than 80\% of the sideways sway in every hold except HS08, where it was 47\%. These numbers are from the heavy model. The full model gives almost the same picture, but HS01 drops to 63\%. In five holds the share of the hands was even above 105\%. This happens when the shoulders move against the lean and take away a part of the sway. Therefore, it can be concluded that the hands and the shoulders have different jobs. The lean at the hands moves the body, and the shoulders stop a part of that movement from reaching the trunk.
+
+\section{Results: Hold Quality}
+\subsection{Scores}
+Table~\ref{tab:hqs} shows the score of every handstand. The holds lasted from 2.8 to 11.3 seconds, with an average of 6.3 seconds. The scores went from 0 to 92.9, with an average of 71.1. HS07 had the highest score and HS05 had the lowest, because it was the worst hold in all three parts. Fig.~\ref{fig:sway} shows the sway of these two. Since the scale depends on the best and the worst hold, one very bad hold pushes the other scores up and closer together. The score also does not reward long holds. HS07 was the best hold, but it was also the shortest one.
 
 \begin{table}[!t]\centering
-\caption{My nine handstands from highest to lowest score}
+\caption{Handstands from highest to lowest score}
 \label{tab:hqs}
 \begin{tabular}{lccccc}
 \toprule
@@ -202,87 +207,80 @@ HS05 & 4.9 & 0.043 & 3.7 & 3.47 & 0.0 \\
 \end{table}
 
 \begin{figure}[!t]\centering
-\includegraphics[width=0.88\columnwidth]{fig_sway}
-\caption{The path of the center of mass in the best hold (left) and the worst hold (right), in torso lengths. The dashed ellipse covers about 95\% of the points.}
+\includegraphics[width=\columnwidth]{fig_sway_paths}
+\caption{The center of mass in the best hold and the worst hold, in torso lengths, with time going up.}
 \label{fig:sway}
 \end{figure}
 
+My average elbow angle was 171.5 degrees, the average shoulder angle was 157.7 degrees, and the average body line was 10.1 degrees from vertical. My arms were almost straight, but my shoulders were not fully open.
+
 \subsection{Fatigue}
-I expected the sway to grow at the end of the hold, but this mostly did not happen. Only 3 of the 9 holds had a fatigue ratio above 1, and the middle value was 0.90 (Fig.~\ref{fig:fatigue}). HS05 was the clear exception with a ratio of 3.47. One reason could be that I was still finding my balance at the start of most holds. Another reason could be that the holds were too short to show fatigue. Therefore, the ratio shows if a hold got less steady, but it does not prove that tired muscles were the cause.
+I expected the sway to grow at the end of a hold, because sway goes up after tiring exercise in many studies of standing~\cite{penedo2026exercise} and in trained gymnasts~\cite{silva2022effects}. This mostly did not happen. Only three holds had a fatigue ratio above 1, and the middle value was 0.90 (Fig.~\ref{fig:fatigue}). The clear exception was HS05, with a ratio of 3.47. One reason could be that I was still finding my balance at the start. Another reason could be that the holds were too short. The effect is also not the same for everyone, and in one paper the sway of women went down after fatigue~\cite{kozinc2021effect}.
 
 \begin{figure}[!t]\centering
-\includegraphics[width=0.76\columnwidth]{fig_fatigue}
+\includegraphics[width=0.84\columnwidth]{fig_fatigue}
 \caption{Sway in the first and last 25\% of each handstand.}
 \label{fig:fatigue}
 \end{figure}
 
-\subsection{Is the full score needed?}
-The motion score had almost nothing in common with the HQS ($\rho = 0.03$). The form score was closer ($\rho = 0.68$), but it still gave a different ranking. For example, HS02 had one of the largest form errors, but it was very steady and got a score of 81.4. This displays that a hold can be steady without having the best shape. With only nine holds, these correlations are rough.
-
 \subsection{How much do my choices matter?}
-First, I changed the weights so that one part counted for half of the score. The ranking stayed close to the original, with $\rho$ from 0.90 to 0.95. Next, I changed how the hold is found. With a limit of 15 or 25 degrees instead of 20, and the same half second cut, $\rho$ was 0.98 and 0.93. However, when nothing was cut from the ends, $\rho$ dropped to 0.53. This shows that the kick up and the way down have to be removed.
+The pixel score had almost nothing in common with the HQS ($\rho = 0.03$), and the form score was closer ($\rho = 0.68$). When I let one part count for half of the score, the ranking stayed close to the original, with $\rho$ from 0.90 to 0.95. When nothing was cut from the ends of the hold, $\rho$ dropped to 0.53, so the kick up and the way down have to be removed.
 
-Last, I ran the same clips with the ``full'' MediaPipe model, which is smaller than the ``heavy'' model. The ranking changed more ($\rho = 0.70$). Both models agreed on the best hold and the worst hold, but HS09 fell from 78.7 to 34.3. The average elbow angle also changed by 6.8 degrees between the two models. This is more than the 2.0 degrees of spread inside a hold, which means that steady angles are not always correct angles.
+The tracking model mattered more. With the full model the ranking changed more ($\rho = 0.70$). Both models agreed on the best and the worst hold, but HS09 fell from 78.7 to 34.3. The average elbow angle also changed by 6.8 degrees between the two models.
 
-\subsection{Tuck planche}
-The two tuck planches had a sway of 0.007 and 0.019 over 2 seconds. The method could follow them, but I trust these numbers less. The knees and the torso were bent over the arms, and the two models gave shoulder angles that were 8.5 and 10.1 degrees apart. Two clips are not enough to say more than that.
+The two tuck planches had a sway of 0.007 and 0.019 over their steadiest 2 seconds. The method could follow them, but the two models gave shoulder angles that were 8.5 and 10.1 degrees apart, so I trust these numbers less.
 
-\section{Results: Yoga Videos}
-\subsection{Do correct holds score higher?}
-The average score of the correct holds was higher in all 6 poses (Fig.~\ref{fig:yoga}). The average gap was 21.2 points. Over all 41 clips, the score had an AUC of 0.77. This means that a random correct hold beats a random incorrect hold about 77\% of the time.
-
-Since 41 clips is a small number, I calculated a 95\% interval by picking the clips again at random 5,000 times. It went from 0.61 to 0.90. Clips of the same pose are alike, so I also did this with whole poses, which gave an interval from 0.66 to 0.89. Both intervals are above 0.5.
-
-The gap was the largest in Vajrasana, where every correct clip scored higher than every incorrect clip. In the other poses the scores overlap. For example, one incorrect Sarvangasana clip got the highest score of its group.
+\subsection{Yoga clips of another person}
+Correct holds had a higher average score in all 6 poses (Fig.~\ref{fig:yoga}), and the average gap was 21.2 points. Over all 41 clips the AUC was 0.77. When I picked the clips again at random 5,000 times, the 95\% interval went from 0.61 to 0.90. Clips of the same pose are alike, so I also did this with whole poses, which gave an interval from 0.66 to 0.89.
 
 \begin{figure}[!t]\centering
-\includegraphics[width=0.78\columnwidth]{fig_yoga}
+\includegraphics[width=0.84\columnwidth]{fig_yoga}
 \caption{Scores of correct and incorrect yoga holds. Each point is one clip and each black line is an average.}
 \label{fig:yoga}
 \end{figure}
 
-\subsection{Which part helps the most?}
-On its own, form had an AUC of 0.72, fatigue had 0.66, and sway had 0.63. All three together did better than any one alone. The motion score, which does not know where the body is, had an AUC of 0.52. This is almost the same as guessing.
+On its own, form had an AUC of 0.72, fatigue had 0.66, and sway had 0.63, so the three parts did better together. The pixel score had an AUC of 0.52, which is almost the same as guessing. I also tried 231 combinations of weights, and the AUC stayed between 0.63 and 0.79.
 
-\subsection{How much do my choices matter?}
-I tried 231 combinations of weights, and the AUC stayed between 0.63 and 0.79, so it was always above 0.5. The part of the video that is measured also mattered. When I only used the steadiest 4 seconds of each pose, the AUC dropped to 0.59. One reason could be that the steadiest seconds hide the shaking and the changes in shape that happen during a whole hold. With only the 23 clips from the side, the AUC was 0.67. If Bhujangasana is added back in, it is 0.72.
-
-The tracking limit also matters. For every limit from 25\% to 99\%, the AUC is between 0.75 and 0.79. On the other hand, using every clip with any tracking at all gives 44 clips, and the AUC drops to 0.68. The three extra clips were tracked for less than 20\% of the hold, so their scores are mostly noise. Even so, the 0.77 depends on leaving out clips that the camera could not see well.
+Other choices changed the result more. When I only used the steadiest 4 seconds of each pose, the AUC dropped to 0.59. With only the 23 clips from the side, the AUC was 0.67. If Bhujangasana is added back in, it is 0.72. For every tracking limit from 25\% to 99\%, the AUC is between 0.75 and 0.79. However, using every clip with any tracking at all gives 44 clips, and the AUC drops to 0.68. This means that the 0.77 depends on leaving out clips that the camera could not see well.
 
 \section{Discussion}
-The question was if one phone video is enough to measure the quality of a static hold. Based on these results, the answer is partly yes. The method could follow the body in every handstand, and the ranking did not depend much on the weights. On another person, correct holds scored higher than incorrect ones on average. However, an AUC of 0.77 also means that the score is wrong about one time out of four when it compares a correct hold with an incorrect one. It can help an athlete see a pattern over many holds, but it should not be used to judge a single one.
+\subsection{Stiff like a board?}
+The cue to stay stiff is only half right for my handstands. The hands did most of the work, which agrees with the lab papers~\cite{yeadon2003control,blenkinsop2017balance}. But the body above the hands was not a board. The shoulders moved the whole time, by an amount that is too small to see and close to the size of the lean itself. This fits with the group of young gymnasts whose shoulders moved the most~\cite{pryhoda2022task}.
 
-The two tests also show that being still and having a good shape are different things. The motion score did not match the full score in the handstands, and it could not tell correct yoga from incorrect yoga. A useful score needs to know where the body is.
+There is one important difference between my result and the lab papers. They measure the torque at each joint, which is how hard the muscles work. I only measure how the joints move. A shoulder can work hard without moving, and it can also move without much work. So my result does not say that the wrist strategy is wrong. It says that keeping the body in one fixed shape is not what the video shows.
 
-The most important thing I learned is that the small steps before the score matter more than the score itself. There were three problems that each changed the results. First, the frame is taller than it is wide, and without fixing this the shoulder angle was off by about 16 degrees. Second, the legs went in and out of the frame, which looked like sway. Third, a computer that looks for the steadiest part of a video can pick the wrong part. In 35 of the 48 yoga clips, the steadiest 4 seconds of the whole video were outside the pose, for example when the person was standing still before it. In my first version of this study, the handstand that is now the best got the lowest score. None of these problems gave an error message. They were only found by looking at the videos next to the numbers.
+If this is true for other people as well, it could change what athletes practice. Someone who only trains to be stiff is training one of the two jobs. Slow shoulder work in a handstand, such as small and controlled openings of the shoulder, would train the other one. I did not test this, but it is something a coach could try.
 
-For an athlete, the three parts are more useful than the final number. For example, HS02 lost points because of its shape, while HS09 lost points because it got less steady at the end. These two holds have almost the same score, but they need different training.
+\subsection{Why the error has to be in the test}
+With only one model and no stiff bodies, I could not have known if the movement at the shoulders was real. My first version split the sway between the wrist, the elbow, and the shoulder. The elbow looked very active, but in some holds the two models gave opposite answers, and a small error in the elbow point gives exactly that picture. I dropped the elbow because of this. Anyone who measures small movements with pose tracking has the same problem, and running a second model is an easy way to find it.
+
+There were three other problems that did not give any error message. The frame is taller than it is wide, which moved the shoulder angle by about 16 degrees. The legs went in and out of the frame, which looked like sway. And in 35 of the 48 yoga clips, the steadiest 4 seconds of the whole video were outside the pose, for example when the person was standing still before it. I only found these by looking at the videos next to the numbers.
 
 \subsection{Sources of error}
-There are a couple of sources of error in this study.
+There are a couple of sources of error in this work.
 
-\textbf{One athlete.} All nine handstands are mine and come from one evening. The scores only compare my own holds with each other. They cannot be compared with the scores of another athlete.
+\textbf{Shared mistakes.} The two models are made by the same group. If both make the same mistake at the same time, my test cannot see it.
 
-\textbf{No outside judge.} Nobody else rated my handstands. I can say that the ranking stays about the same when I change the weights, but I cannot say that a coach would give the same ranking.
+\textbf{One side view.} The camera cannot see the body move toward it or away from it. The elbows and the hips are also inside the two links, so a bend there is counted as lean.
 
-\textbf{One camera.} A side view cannot see the body move toward the camera or away from it. Sway in that direction is missed.
+\textbf{Who was measured.} The handstands are my own. The way I balance does not have to be the way a gymnast or a beginner balances, and the scores cannot be compared between two athletes.
 
-\textbf{A moving camera.} In the yoga videos the camera was held by hand, so part of the sway in those clips comes from the camera and not from the body.
+\textbf{No lab and no judge.} I did not compare the angles with motion capture or the score with the opinion of a coach.
 
-\textbf{No lab equipment.} I did not compare the angles or the sway with a motion capture system or a force plate. The two tracking models disagreed by 6.8 degrees at the elbow, so the real error could be larger than the small spread inside a hold.
+\textbf{Handheld yoga videos.} The camera in the yoga clips was held by hand, so part of that sway comes from the camera.
 
-\textbf{Missing legs.} My feet and sometimes my knees were out of the frame. Bent knees or open legs are part of a bad handstand, but this score cannot see them. This is easy to improve by moving the phone farther back.
+\textbf{Missing legs.} My feet and sometimes my knees were out of the frame. This is easy to improve by moving the phone farther back.
 
 \section{Conclusion}
-In this study, I used one phone camera to score static holds by their sway, form, and fatigue. The score ranked nine handstands in a way that stayed about the same with different weights, and it gave correct yoga holds a higher average score in all 6 poses. It can be used to compare holds of the same athlete, but it is not exact enough to replace a coach.
+I used one phone camera to look inside the sway of a handstand. The lean at the hands caused most of the sway, but the body did not move like one stiff piece. The shoulders kept opening and closing, and in most holds this kept the trunk close to its place while the arms leaned. The comparison with stiff bodies that have the same tracking error shows that this is not just noise. The same videos also gave a score that ranks holds, and it gave correct yoga holds a higher average score in all 6 poses. An AUC of 0.77 is better than guessing, but it is not good enough to judge one single hold.
 
-The next step is to film more athletes with the whole body in the frame, and to ask coaches to rate the same holds. This would show if the score agrees with people who know what a good hold looks like. I would also like to compare the angles with a motion capture system, and to add more skills such as the front lever and the full planche.
+The next step is to film more athletes, from beginners to gymnasts, with the whole body in the frame. Then I could see if better athletes use their shoulders more, or less. I would also like to test the split next to a motion capture system, and to try it on the front lever and the planche.
 
 \section*{Code and Data}
-The code, the tracked body points, and the results are at \url{https://github.com/benjivolt/static-hold-study}. The results in this paper can be made again from those files. My videos are not included.
+The code, the tracked body points, and the results are at \url{https://github.com/benjivolt/inverted-balance}. The numbers in this paper can be made again from those files. The full videos are not included.
 
 \section*{Acknowledgment}
-AI tools helped write the code, mark the pose times in the yoga videos, and edit the text. I filmed the clips, ran the study, and checked the results.
+AI tools helped write the code, run the analysis, mark the pose times in the yoga videos, and write the text. I trained for and filmed the handstands, and I am responsible for everything in this paper.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

@@ -1,26 +1,23 @@
 #!/usr/bin/env python3
 """
-figures.py - every figure in the paper, drawn from the saved results.
+figures.py - the charts in the paper, drawn from the saved results.
 
-    python code/figures.py            charts only
-    python code/figures.py --photos   also the two photo figures (needs data/*.mov)
+    python code/figures.py      (the 3D figures are in code/figures3d.py)
 """
-import glob
 import json
 import os
-import sys
 
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.patches import Arc, Ellipse, FancyBboxPatch
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RES, FIG = os.path.join(ROOT, "results"), os.path.join(ROOT, "figures")
-BLUE, ORANGE, GREEN, GREY, INK = "#0072B2", "#D55E00", "#009E73", "#8a8f98", "#1f2933"
-plt.rcParams.update({"font.size": 9, "font.family": "serif", "mathtext.fontset": "cm",
+BLUE, ORANGE, INK = "#1f6f9f", "#F28C28", "#0f2027"
+plt.rcParams.update({"font.size": 8.5, "font.family": "sans-serif", "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"], "pdf.fonttype": 42,
+                     "text.color": "#0f2027", "axes.labelcolor": "#0f2027", "xtick.color": "#4a6370", "ytick.color": "#4a6370", "axes.edgecolor": "#9db4bf",
                      "axes.spines.top": False, "axes.spines.right": False,
                      "axes.grid": True, "grid.color": "#e4e7eb", "axes.axisbelow": True,
                      "legend.frameon": False})
@@ -45,77 +42,21 @@ def scores():
     return pd.read_csv(os.path.join(RES, "scores_handstand.csv"))
 
 
-def pipeline():
-    steps = [("Phone video", "side view"), ("1. Find the body", "33 points in every frame"),
-             ("2. Measure the shape", "elbow, shoulder, body line"),
-             ("3. Measure the sway", "upper body center of mass over time"),
-             ("4. Compare start and end", "first and last quarter of the hold"),
-             ("5. Score the hold", "0 to 100")]
-    fig, ax = plt.subplots(figsize=(3.3, 3.9))
-    ax.axis("off"); ax.set_xlim(0, 10); ax.set_ylim(0, len(steps) * 1.4)
-    for i, (a, b) in enumerate(steps):
-        y = (len(steps) - 1 - i) * 1.4 + .2
-        ax.add_patch(FancyBboxPatch((.6, y), 8.8, 1, boxstyle="round,pad=0.02,rounding_size=0.12",
-                                    lw=1, ec=GREY if i == 0 else BLUE, fc="white"))
-        ax.text(5, y + .66, a, ha="center", va="center", fontsize=9.5, fontweight="bold", color=INK)
-        ax.text(5, y + .28, b, ha="center", va="center", fontsize=8, color=INK)
-        if i < len(steps) - 1:
-            ax.annotate("", (5, y - .4), (5, y), arrowprops=dict(arrowstyle="-|>", color=GREY, lw=1))
-    save(fig, "fig_pipeline")
-
-
-def angle_def():
-    A, B, C = np.array([.15, .82]), np.array([.40, .25]), np.array([.88, .55])
-    fig, ax = plt.subplots(figsize=(2.6, 1.9))
-    for q in (A, C):
-        ax.annotate("", q, B, arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=1.8))
-    for p, t, dx, dy in ((A, "A (hip)", .04, .0), (B, "B (shoulder)", -.12, -.13), (C, "C (elbow)", -.12, .07)):
-        ax.scatter(*p, s=36, color=ORANGE, zorder=3)
-        ax.text(p[0] + dx, p[1] + dy, t, fontsize=8.5, color=INK)
-    a, c = (np.degrees(np.arctan2(*(q - B)[::-1])) for q in (A, C))
-    ax.add_patch(Arc(B, .3, .3, theta1=c, theta2=a, color=ORANGE, lw=1.5))
-    m = np.radians((a + c) / 2)
-    ax.text(B[0] + .2 * np.cos(m), B[1] + .2 * np.sin(m), r"$\theta$", fontsize=12, color=ORANGE)
-    ax.set_xlim(0, 1); ax.set_ylim(.05, .95); ax.axis("off")
-    save(fig, "fig_angle_def")
-
-
-def angle_timeline():
-    m, _ = clip("handstand_06")          # the longest hold
-    t = m.time_s - m.time_s.iloc[0]
-    q = len(m) // 4
-    fig, ax = plt.subplots(figsize=(3.4, 2.3))
-    for a, b, s in ((0, q, "first 25%"), (len(m) - q, len(m) - 1, "last 25%")):
-        ax.axvspan(t[a], t[b], color="#f0f2f5", lw=0)
-        ax.text((t[a] + t[b]) / 2, 196, s, ha="center", va="top", fontsize=7.5, color=INK)
-    for c, n, col in (("elbow_deg", "elbow", BLUE), ("shoulder_deg", "shoulder", ORANGE),
-                      ("body_lean_deg", "body line", GREEN)):
-        ax.plot(t, m[c], color=col, lw=1.4)
-        ax.text(t.iloc[-1] * 1.02, m[c].iloc[-10:].mean(), n, color=INK, fontsize=8, va="center")
-        ax.plot([t.iloc[-1]] , [m[c].iloc[-1]], "o", ms=3, color=col)
-    ax.set_ylim(0, 200); ax.set_xlabel("Time in the hold (s)"); ax.set_ylabel("Angle (degrees)")
-    save(fig, "fig_angle_timeline")
-
-
-def sway():
-    s = scores().trial
-    fig, axs = plt.subplots(1, 2, figsize=(3.5, 2.1), sharex=True, sharey=True)
-    for ax, n, col in zip(axs, (s.iloc[0], s.iloc[-1]), (BLUE, ORANGE)):
-        m, j = clip(n)
-        c = m[["com_x", "com_y"]].dropna().to_numpy()
-        c = (c - c.mean(0)) / j["torso_scale"]
-        ax.plot(c[:, 0], -c[:, 1], color=col, lw=.9)
-        v, e = np.linalg.eigh(np.cov(c.T * np.array([[1], [-1]])))
-        w = 2 * np.sqrt(5.991 * v)
-        ax.add_patch(Ellipse((0, 0), w[0], w[1], angle=np.degrees(np.arctan2(e[1, 0], e[0, 0])),
-                             fill=False, color=INK, lw=1, ls="--"))
-        ax.set_title(f"{label(n)}, HQS {scores().set_index('trial').HQS_full_B3[n]:.0f}", fontsize=9)
-        ax.set_aspect("equal")
-        ax.set_xlim(-.14, .14)
-        ax.set_ylim(-.14, .14)
-        ax.set_xlabel("Sideways")
-    axs[0].set_ylabel("Up and down")
-    save(fig, "fig_sway")
+def match():
+    """How closely arms and trunk move together, next to 500 stiff bodies per hold."""
+    d = pd.read_csv(os.path.join(RES, "segments.csv")).sort_values("match")
+    y = np.arange(len(d))
+    fig, ax = plt.subplots(figsize=(3.4, 2.75))
+    for i, r in zip(y, d.itertuples()):
+        ax.plot([r.stiff_match_low, r.stiff_match_high], [i, i], color="#c9d8e0", lw=8, solid_capstyle="butt", zorder=1)
+        ax.plot([r.match_low, r.match_high], [i, i], color=BLUE, lw=1.3, zorder=2)
+    ax.plot(d.match, y, "o", ms=5.5, color=BLUE, mec="white", mew=.8, zorder=3, label="measured, with 95% interval")
+    ax.plot([], [], "s", ms=6.5, color="#c9d8e0", label="500 stiff bodies")
+    ax.set_yticks(y); ax.set_yticklabels([label(t) for t in d.trial]); ax.set_xlim(-1.02, 1.02); ax.set_ylim(-.6, len(d) + .75)
+    ax.set_xticks([-1, -.5, 0, .5, 1]); ax.set_xlabel("Match between arm lean and trunk lean")
+    ax.grid(axis="y", visible=False)
+    ax.legend(ncol=2, loc="upper center", fontsize=7.2, handletextpad=.3, columnspacing=1, bbox_to_anchor=(.45, 1.03))
+    save(fig, "fig_match")
 
 
 def fatigue():
@@ -181,47 +122,7 @@ def flicker():
     save(fig, "fig_flicker")
 
 
-def photos():
-    import cv2
-    from pose_extract import LANDMARK_NAMES, POSE_CONNECTIONS
-
-    def frame(name, share):
-        m, _ = clip(name)
-        want = int(m.frame.iloc[int(share * (len(m) - 1))])
-        d = pd.read_csv(glob.glob(os.path.join(RES, "landmarks", name + "_landmarks.csv*"))[0])
-        r = d[d.frame == want].iloc[0]
-        cap = cv2.VideoCapture(os.path.join(ROOT, "data", name + ".mov"))
-        for _ in range(want + 1):
-            ok, im = cap.read()
-        h, w = im.shape[:2]
-        seen = [r[n + "_vis"] >= .3 for n in LANDMARK_NAMES]
-        p = [(int(r[n + "_x"] * w), int(r[n + "_y"] * h)) for n in LANDMARK_NAMES]
-        for a, b in POSE_CONNECTIONS:
-            if seen[a] and seen[b]:
-                cv2.line(im, p[a], p[b], (178, 114, 0), 9)
-        for q, s in zip(p, seen):
-            if s:
-                cv2.circle(im, q, 10, (0, 94, 213), -1)
-        return cv2.cvtColor(im, cv2.COLOR_BGR2RGB)
-
-    def strip(items, name, width):
-        fig, axs = plt.subplots(1, len(items), figsize=(width, width / len(items) * 16 / 9 + .25))
-        for ax, (im, t) in zip(axs, items):
-            ax.imshow(im); ax.axis("off"); ax.set_title(t, fontsize=8.5)
-        fig.subplots_adjust(wspace=.04)
-        fig.savefig(os.path.join(FIG, name + ".jpg"), dpi=300, bbox_inches="tight", pil_kwargs={"quality": 88})
-        plt.close(fig)
-
-    s = scores().set_index("trial").HQS_full_B3
-    a, b = s.index[0], s.index[-1]
-    strip([(frame(a, .5), f"{label(a)}\nHQS {s[a]:.0f}"), (frame(b, .5), f"{label(b)}\nHQS {s[b]:.0f}"),
-           (frame("tuckplanche_02", .5), "Tuck planche\nnot scored")], "fig_teaser", 3.4)
-
-
 if __name__ == "__main__":
     os.makedirs(FIG, exist_ok=True)
-    for f in (pipeline, angle_def, angle_timeline, sway, fatigue, flicker, yoga):
-        if f is not yoga or os.path.exists(os.path.join(RES, "yoga", "scores.csv")):
-            f()
-    if "--photos" in sys.argv:
-        photos()
+    for f in (match, fatigue, flicker, yoga):
+        f()
